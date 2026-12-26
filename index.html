@@ -1,0 +1,165 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roottoo Desk</title>
+<link rel="icon" href="logo.png"><style>
+:root{--g:#077540;--d:#263238;--bg:#f2f4f7;--c:#fff;--t:#1f2933;--m:#65727e;--b:#dfe4ea}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 "Lato",system-ui,sans-serif;background:var(--bg);color:var(--t)}
+header{position:sticky;top:0;z-index:2;background:var(--g);color:#fff;border-bottom:1px solid var(--b);padding:8px 16px;display:flex;gap:10px;align-items:center}header img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:50%}td a{color:var(--g);font-weight:700;margin-right:8px}.late{color:#b3261e;font-weight:700}button.n{border:0;padding:0;background:none;text-decoration:underline}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px}dt{color:var(--m)}dd{margin:0;overflow-wrap:anywhere}header b{font-size:18px;flex:1}
+button,input,select,textarea{font:inherit;padding:9px 12px;border-radius:4px;border:1px solid var(--b);background:var(--c);color:var(--t)}
+button{cursor:pointer}.p{background:var(--g);color:#fff;border-color:var(--g)}
+nav{position:fixed;top:57px;bottom:0;left:0;width:200px;background:var(--d);padding:10px 0}nav button{display:block;width:100%;text-align:left;background:none;border:0;border-left:4px solid transparent;border-radius:0;color:#cfd8dc;padding:12px 16px}nav a{display:block;color:#cfd8dc;padding:12px 16px 12px 20px;text-decoration:none}nav .on{background:#37474f;border-left-color:#4cc486;color:#fff}
+main{padding:18px}body.in main{margin-left:200px}
+.cards,.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:var(--c);border:1px solid var(--b);border-top:3px solid var(--g);border-radius:6px;padding:14px;text-align:left;color:var(--m)}.card strong{display:block;font-size:26px;color:var(--t)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.bar input{flex:1;min-width:160px}
+.svc button{text-align:left}.svc .on{border-color:var(--g);box-shadow:inset 4px 0 var(--g)}.svc strong{float:right;color:var(--g)}
+h2{font-size:15px;margin:20px 0 10px}
+table{width:100%;border-collapse:collapse;background:var(--c);border:1px solid var(--b)}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--b)}th{background:#f8f9fb;color:var(--m)}
+dialog{border:0;border-radius:8px;width:min(520px,94vw);padding:18px}
+form label{display:block;margin-bottom:8px;color:var(--m)}form input,form select,form textarea{width:100%;color:var(--t)}
+#login{max-width:340px;margin:30px auto;background:var(--c);padding:24px;border-radius:8px;border:1px solid var(--b);text-align:center}#login label{text-align:left}#login img{width:96px}
+footer{color:var(--m);font-size:12px;text-align:center;padding:16px}body.in footer{margin-left:200px}
+[hidden]{display:none!important}
+@media(max-width:700px){nav{top:auto;width:100%;display:flex;padding:0;z-index:2}nav button{text-align:center;border-left:0;border-bottom:4px solid transparent}nav a{display:block;color:#cfd8dc;padding:12px 16px 12px 20px;text-decoration:none}nav .on{border-bottom-color:#4cc486}body.in main,body.in footer{margin-left:0}body.in{padding-bottom:60px}.cards{grid-template-columns:1fr 1fr}.svc{grid-template-columns:1fr 1fr}thead{display:none}tr,td{display:block}tr{border-bottom:8px solid var(--bg)}td{border:0;padding:4px 12px;display:flex;justify-content:space-between;gap:12px}td:before{content:attr(data-l);color:var(--m)}}
+</style></head><body>
+<header><img src="logo.png" alt="Roottoo Innovation"><b>Roottoo CRM</b><small id="st"></small><button id="out" hidden>Sign out</button></header>
+<nav><button data-v="home" class="on">Home</button><button data-v="recs">Records</button><button data-v="svcs">Services</button><a href="invoice.html">Invoice</a></nav>
+<main>
+<form id="login" hidden ><img src="logo.png" alt="Roottoo Innovation"><label>Work email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label><button class="p">Sign in</button></form>
+<div id="app" hidden>
+<section id="home"><div class="cards" id="stats"></div><h2>Pipeline by status</h2><div class="cards" id="pipe"></div><h2>Due this week</h2><div id="week"></div></section>
+<section id="svcs" hidden><div id="svc"></div></section>
+<section id="recs" hidden>
+<div class="bar"><input id="q" placeholder="Search name, company, phone"><select id="fs"></select><button class="p" id="add">Add service record</button><button id="xl">Export to Excel</button></div>
+<table><thead><tr><th>Name</th><th>Company</th><th>Service</th><th>Status</th><th>Due</th><th>Fee ₹</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+</section></div></main>
+<dialog id="dlg"><form id="f"></form></dialog>
+<dialog id="cd"><div id="cb"></div><button class="p" data-more="1">Add service for this customer</button> <button id="cx">Close</button></dialog>
+<footer>Roottoo Innovation, behind Karnataka Bank Road, Hurulichikanahalli, Bengaluru 560090<br>+91 81473 94287, hr@roottooinnovation.com</footer>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const SERVICES={"Accounting and tax":["GST registration","GST filing","IT returns","Bookkeeping"],"Compliance":["MSME","ROC","FSSAI","Shops & Est. registration","Professional Tax","TDS","Labour licence"],"Payroll and HR":["Payroll statutory","Payroll management","Onboarding","HR records"],"Staffing":["Permanent","Contract","Bulk hiring","IT / non-IT staffing"],"Technology":["Web / mobile app","Managed IT","Project support"]};
+const STATUS=["New","Documents pending","In progress","Completed"];
+const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const load=(k)=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}},keep=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const db=window.CONFIG?.url?supabase.createClient(CONFIG.url,CONFIG.key):null;
+let data=load("rt_data"),queue=load("rt_queue"),pick="";
+const opts=(a,v)=>a.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
+$("#fs").innerHTML='<option value="">All statuses</option>'+opts(STATUS);
+const FIELDS=[["name","Employee / person name"],["company","Company"],["phone","Phone / WhatsApp","tel"],["email","Email","email"],["address","Address"],["gstin","GSTIN"],["pan","PAN"],["service","Service"],["status","Status"],["start_date","Date availed","date"],["due_date","Due date","date"],["fee","Fee (₹)","number"],["paid","Payment"],["handled_by","Handled by"],["notes","Notes"]];
+function filtered(){const q=$("#q").value.toLowerCase(),s=$("#fs").value;return data.filter(r=>(!pick||r.service===pick)&&(!s||r.status===s)&&[r.name,r.company,r.phone,r.gstin].join(" ").toLowerCase().includes(q))}
+function view(v){["home","recs","svcs"].forEach(i=>$("#"+i).hidden=i!==v);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v))}
+// Months until the next one is due. Change 1 to 3 for quarterly work.
+const REPEAT={"GST filing":1,"TDS":1,"Payroll statutory":1,"Payroll management":1,"Bookkeeping":1,"IT returns":12};
+const iso=d=>d.toLocaleDateString("en-CA");
+function nextDue(due,n){const[y,m,d]=due.split("-").map(Number),last=new Date(y,m-1+n+1,0).getDate(),end=d===new Date(y,m,0).getDate();return iso(new Date(y,m-1+n,end?last:Math.min(d,last)))}
+function week(){const t=new Date(),a=iso(t);t.setDate(t.getDate()+7);const z=iso(t);
+const l=data.filter(r=>r.status!=="Completed"&&r.due_date>=a&&r.due_date<=z).sort((x,y)=>x.due_date.localeCompare(y.due_date));
+$("#week").innerHTML=l.length?l.map(r=>`<p><button class="n" data-c="${r.id}">${esc(r.name)}</button>: ${esc(r.service)}, due ${r.due_date.split("-").reverse().join("-")} ${wa(r)}</p>`).join(""):"<p>Nothing due in the next 7 days.</p>"}
+function draw(){
+week();
+const today=new Date().toLocaleDateString("en-CA"),open=data.filter(r=>r.status!=="Completed");
+$("#stats").innerHTML=[["Total records",data.length],["Open",open.length],["Overdue",open.filter(r=>r.due_date&&r.due_date<today).length],["Unpaid fees",'₹'+data.filter(r=>r.paid!=="Paid").reduce((a,r)=>a+(+r.fee||0),0).toLocaleString("en-IN")]].map(([l,n])=>`<div class="card">${l}<strong>${n}</strong></div>`).join("");
+$("#pipe").innerHTML=STATUS.map(s=>`<button class="card" data-st="${s}">${s}<strong>${data.filter(r=>r.status===s).length}</strong></button>`).join("");
+$("#svc").innerHTML=Object.entries(SERVICES).map(([g,l])=>`<h2>${g}</h2><div class="svc">${l.map(s=>`<button data-s="${esc(s)}" class="${s===pick?"on":""}">${esc(s)}<strong>${data.filter(r=>r.service===s).length}</strong></button>`).join("")}</div>`).join("");
+$("#rows").innerHTML=filtered().map(r=>`<tr><td data-l="Name"><button class="n" data-c="${r.id}">${esc(r.name)}</button></td><td data-l="Company">${esc(r.company)}</td><td data-l="Service">${esc(r.service)}</td><td data-l="Status">${esc(r.status)}</td><td data-l="Due" class="${r.status!=="Completed"&&r.due_date&&r.due_date<today?"late":""}">${esc(r.due_date)}${r.status!=="Completed"&&r.due_date&&r.due_date<today?" (overdue)":""}</td><td data-l="Fee ₹">${money(r.fee)} ${r.paid==="Paid"?"paid":"unpaid"}</td><td>${wa(r)}${r.status!=="Completed"?`<button data-done="${r.id}">Mark completed</button> `:""}<button data-e="${r.id}">Edit</button> <button data-d="${r.id}">Delete</button></td></tr>`).join("")||'<tr><td colspan="7">No records here yet. Add a service record to start.</td></tr>';
+$("#q").placeholder=pick?"Search in "+pick:"Search name, company, phone";$("#st").textContent=!db?"Saved on this device only":queue.length?queue.length+" waiting to sync":"Synced"}
+const money=n=>(+n||0).toLocaleString("en-IN");
+const SHARED=["name","company","phone","email","address","gstin","pan"];
+const same=(a,b)=>[a.name,a.company].join("|").toLowerCase()===[b.name,b.company].join("|").toLowerCase();
+let cur,chain=Promise.resolve();
+const sync=()=>chain=chain.then(push,push);
+function wa(r){let p=String(r.phone||"").replace(/\D/g,"").replace(/^0/,"");if(p.length===10)p="91"+p;if(p.length<12||r.status==="Completed")return"";
+const m=`Hello ${r.name}, this is a reminder from Roottoo Innovation about your ${r.service}${r.due_date?", due on "+r.due_date.split("-").reverse().join("-"):""}. Please share any pending documents.`;
+return`<a href="https://wa.me/${p}?text=${encodeURIComponent(m)}" target="_blank" rel="noopener">Send reminder</a>`}
+function profile(r){cur=r;const l=data.filter(x=>same(x,r));
+$("#cb").innerHTML=`<h2>${esc(r.name)}</h2><dl>${FIELDS.filter(([k])=>SHARED.includes(k)&&k!=="name").map(([k,t])=>`<dt>${t}</dt><dd>${esc(r[k]||"Not added")}</dd>`).join("")}</dl><p>Total fees ₹${money(l.reduce((a,x)=>a+(+x.fee||0),0))}, unpaid ₹${money(l.filter(x=>x.paid!=="Paid").reduce((a,x)=>a+(+x.fee||0),0))}</p><h2>Services (${l.length})</h2>${l.map(x=>`<p><b>${esc(x.service)}</b><br>${esc(x.status)}, due ${esc(x.due_date||"not set")}, ₹${money(x.fee)} ${x.paid==="Paid"?"paid":"unpaid"}${x.notes?"<br>"+esc(x.notes):""}</p>`).join("")}`;
+$("#cd").showModal()}
+async function push(){if(!db)return draw();
+while(queue.length){const o=queue[0];const{error}=o.del?await db.from("records").delete().eq("id",o.del):await db.from("records").upsert(o.row);if(error){draw();$("#st").textContent="Not synced: "+error.message;return}queue.shift();keep("rt_queue",queue)}
+let all=[];for(let i=0;;i+=1000){const{data:d,error}=await db.from("records").select("*").order("created_at",{ascending:false}).order("id").range(i,i+999);if(error){draw();$("#st").textContent="Offline, showing saved copy";return}all=all.concat(d);if(d.length<1000)break}
+data=all;keep("rt_data",data);draw()}
+function change(op){
+let next;
+if(op.row){const old=data.find(r=>r.id===op.row.id),r=op.row,n=REPEAT[r.service];
+if(n&&r.due_date&&r.status==="Completed"&&old?.status!=="Completed"){const due=nextDue(r.due_date,n);
+if(!data.some(x=>x.service===r.service&&x.due_date===due&&same(x,r))&&confirm("Create the next "+r.service+" for "+r.name+", due "+due.split("-").reverse().join("-")+"?")){
+next={...r,id:crypto.randomUUID(),status:"New",paid:"Unpaid",due_date:due,start_date:null,notes:""};delete next.created_at}}}if(op.del)data=data.filter(r=>r.id!==op.del);else{const i=data.findIndex(r=>r.id===op.row.id);i<0?data.unshift(op.row):data[i]=op.row}keep("rt_data",data);if(db){queue.push(op);keep("rt_queue",queue)}draw();sync();if(next)change({row:next})}
+function edit(r={}){$("#f").innerHTML=FIELDS.map(([k,l,t])=>`<label>${l}${k==="service"?`<select name="${k}">${opts(Object.values(SERVICES).flat(),r[k]||pick)}</select>`:k==="paid"?`<select name="${k}">${opts(["Unpaid","Paid"],r[k])}</select>`:k==="status"?`<select name="${k}">${opts(STATUS,r[k])}</select>`:`<input name="${k}" type="${t||"text"}" value="${esc(r[k])}"${k==="name"?" required":""}>`}</label>`).join("")+'<button class="p">Save record</button> <button type="button" id="x">Cancel</button>';
+$("#x").onclick=()=>$("#dlg").close();
+$("#f").onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));v.fee=v.fee?+v.fee:null;v.start_date||=null;v.due_date||=null;$("#dlg").close();const row={...r,...v,id:r.id||crypto.randomUUID()},old=r.id?{...r}:row;
+const c=Object.fromEntries(SHARED.filter(k=>r.id||row[k]).map(k=>[k,row[k]]));
+data.filter(x=>x.id!==row.id&&same(x,old)&&Object.keys(c).some(k=>(x[k]||"")!==c[k])).forEach(x=>change({row:{...x,...c}}));change({row})};$("#dlg").showModal()}
+document.onclick=e=>{const b=e.target.closest("button");if(!b)return;const{s,e:ed,d,v,st}=b.dataset;if(v){if(v==="recs"){pick="";$("#fs").value="";draw()}view(v)}if(st){pick="";$("#fs").value=st;draw();view("recs")}if(s){pick=s;$("#fs").value="";draw();view("recs")}const{c,done,more}=b.dataset;if(c)profile(data.find(r=>r.id===c));if(b.id==="cx")$("#cd").close();
+if(more){$("#cd").close();edit(Object.fromEntries(SHARED.map(k=>[k,cur[k]])))}
+if(done)change({row:{...data.find(r=>r.id===done),status:"Completed"}});
+if(ed)edit(data.find(r=>r.id===ed));if(d&&confirm("Delete this record?"))change({del:d})};
+$("#add").onclick=()=>edit();$("#q").oninput=$("#fs").onchange=draw;
+$("#xl").onclick=()=>{const rows=filtered().map(r=>Object.fromEntries(FIELDS.map(([k,l])=>[l,r[k]??""])));if(!rows.length)return alert("No records to export.");const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Services availed");const c={};filtered().forEach(r=>c[r.service]=(c[r.service]||0)+1);XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.entries(c).map(([Service,Count])=>({Service,Count}))),"Summary");XLSX.writeFile(wb,"roottoo-services-"+new Date().toLocaleDateString("en-CA")+".xlsx")};
+function show(on){document.body.classList.toggle("in",on);$("#app").hidden=!on;$("#login").hidden=on;$("#out").hidden=!on||!db;if(on)sync()}
+$("#login").onsubmit=async e=>{e.preventDefault();const{error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));if(error)return alert(error.message);e.target.reset();show(true)};
+$("#out").onclick=async()=>{if(queue.length)return alert("Some changes have not synced yet. Connect to the internet first.");await db.auth.signOut();data=[];localStorage.removeItem("rt_data");draw();show(false)};
+addEventListener("online",sync);
+db?db.auth.getSession().then(r=>show(!!r.data.session)):show(true);
+</script><style>
+#fest{margin:-18px -18px 18px}
+#fest .toran{height:34px;background:radial-gradient(circle at 50% 9px,var(--rani) 3px,var(--mg) 4px 9px,transparent 10px) 0 0/28px 34px repeat-x,radial-gradient(ellipse 6px 13px at 50% 20px,#2e7d32 98%,transparent) 14px 0/28px 34px repeat-x}
+#fest .greet{margin:4px 18px 0;background:var(--rani);color:#fff;border-radius:16px;border-bottom:5px solid var(--mg);padding:14px 20px}
+#fest .greet strong{display:block;font-size:22px}
+body.festive header{background:linear-gradient(90deg,var(--g),var(--fd))}
+body.festive nav{background:var(--fd)}
+body.festive nav .on{background:var(--mg);color:#1f1020}
+body.festive .card{border-top:5px solid var(--rani);border-radius:20px 20px 8px 8px}
+</style>
+<script>
+(()=>{
+
+// [name, greeting, sidebar colour, banner colour, accent, start, end]
+// "MM-DD" repeats every year; "YYYY-MM-DD" must be added for each new year.
+const F=[
+["New Year","Happy New Year! 🎉","#4a1042","#c2185b","#ffa000","12-26","01-07"],
+["Sankranti","Happy Makara Sankranti! 🌾","#5d3a00","#b45309","#ffc107","2027-01-12","2027-01-17"],
+["Republic Day","Happy Republic Day! 🇮🇳","#0b2a5b","#c2410c","#ff9933","01-23","01-26"],
+["Shivaratri","Happy Maha Shivaratri! 🔱","#1a237e","#3949ab","#b0bec5","2027-03-04","2027-03-06"],
+["Eid al-Fitr","Eid Mubarak! 🌙","#063f36","#00695c","#e0b84c","2027-03-08","2027-03-11"],
+["Holi","Happy Holi! 🎨","#4527a0","#d81b60","#00bcd4","2027-03-20","2027-03-23"],
+["Good Friday","A peaceful Good Friday","#37303f","#5e4b6e","#cfc3d9","2027-03-26","2027-03-26"],
+["Ugadi","Happy Ugadi! 🥭","#1b4d1e","#2e7d32","#fbc02d","2027-04-03","2027-04-09"],
+["Bakrid","Eid al-Adha Mubarak! 🌙","#063f36","#00695c","#e0b84c","2027-05-15","2027-05-18"],
+["Independence Day","Happy Independence Day! 🇮🇳","#0b3d20","#c2410c","#ff9933","08-12","08-15"],
+["Ganesh Chaturthi","Happy Ganesh Chaturthi! 🐘","#7a1c0a","#c62828","#ffa000","2027-09-01","2027-09-06"],
+["Dasara","Happy Dasara! 🏹","#3b1466","#6a1b9a","#ffb300","2027-10-05","2027-10-11"],
+["Deepavali","Happy Deepavali! 🪔","#1c1240","#8e2457","#ffc107","2027-10-26","2027-10-31"],
+["Rajyotsava","Kannada Rajyotsava wishes! 💛❤️","#8e0f0f","#c62828","#ffd600","11-01","11-03"],
+["Christmas","Merry Christmas! 🎄","#0f3d24","#b71c1c","#ffd54f","12-20","12-25"]];
+const PLAIN=["Everyday","Welcome to Roottoo CRM","#263238","#067540","#81c784"];
+function today(){
+ const d=new Date(),z=n=>String(n).padStart(2,"0");
+ const md=z(d.getMonth()+1)+"-"+z(d.getDate()),full=d.getFullYear()+"-"+md;
+ return F.find(f=>{const [a,b]=[f[5],f[6]];const t=a.length>5?full:md;
+  return a<=b?t>=a&&t<=b:t>=a||t<=b})||PLAIN;
+}
+const f=today(),b=document.createElement("div");
+if(f===PLAIN)return;
+const s=document.body.style;
+s.setProperty("--fd",f[2]);s.setProperty("--rani",f[3]);s.setProperty("--mg",f[4]);
+document.body.classList.add("festive");
+b.id="fest";
+b.innerHTML='<div class="toran" aria-hidden="true"></div><div class="greet"><strong></strong>From all of us at Roottoo Innovation.</div>';
+b.querySelector("strong").textContent=f[1];
+document.querySelector("main").prepend(b);
+})();
+</script>
+<style>
+/* Tabs on top */
+body:not(.in) nav{display:none}
+nav{position:sticky;top:57px;bottom:auto;width:auto;z-index:2;display:flex;gap:4px;padding:0 12px;overflow-x:auto}
+nav button,nav a{display:block;width:auto;flex:none;white-space:nowrap;padding:12px 18px;border:0;border-bottom:4px solid transparent;border-radius:0;text-align:center}
+nav .on{border-bottom-color:#4cc486}
+body.festive nav .on{border-bottom-color:var(--mg)}
+body.in main,body.in footer{margin-left:0}
+body.in{padding-bottom:0}
+@media(max-width:700px){nav{padding:0}nav button,nav a{flex:1;padding:12px 6px}}
+</style>
+</body></html>

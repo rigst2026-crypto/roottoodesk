@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GST invoice | Roottoo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;background:#f2f4f7;color:#1f2933}header{background:#077540;color:#fff;padding:12px 16px;display:flex;justify-content:space-between}header a{color:#fff}
+main{max-width:860px;margin:auto;padding:14px}fieldset{background:#fff;border:1px solid #dfe4ea;margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}legend{font-weight:700}label{display:block}input,select,button{font:inherit;padding:8px;width:100%;border:1px solid #cbd3da;border-radius:4px;background:#fff;color:inherit}
+button{width:auto;cursor:pointer}.p{background:#077540;color:#fff}.it{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;border-bottom:1px solid #dfe4ea;padding-bottom:8px}
+#out{background:#fff}.inv{padding:20px;border:1px solid #333;margin-top:14px}.inv h2{text-align:center;margin:0}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #777;padding:4px;text-align:right;font-size:12px}td.l{text-align:left}.two{display:flex;gap:16px;justify-content:space-between}
+@media print{header,form,#hist,#pr{display:none!important}body{background:#fff}main{padding:0;max-width:none}.inv{margin:0;break-after:page}.inv:last-child{break-after:auto}}
+</style></head><body>
+<header><b>GST invoice</b><a href="index.html">Back to CRM</a></header><main>
+<p id="msg">Loading…</p>
+<form id="f" hidden>
+<fieldset><legend>Your business</legend><label>Name<input name="sname" required value="Roottoo Innovation"></label><label>Address<input name="saddr" required value="Behind Karnataka Bank Road, Hurulichikanahalli, Bengaluru 560090"></label><label>GSTIN<input name="sgstin" required maxlength="15"></label><label>Bank details (optional)<input name="bank"></label></fieldset>
+<fieldset><legend>Customer</legend><label>Pick from records<select id="cust"><option value="">New customer</option></select></label><label>Name<input name="bname" required></label><label>Address<input name="baddr" required></label><label>GSTIN (blank if unregistered)<input name="bgstin" maxlength="15"></label><label>Place of supply<select name="pos" required></select></label></fieldset>
+<fieldset><legend>Invoice</legend><label>Number<input name="number" required maxlength="16" pattern="[A-Za-z0-9\/\-]+"></label><label>Date<input type="date" name="date" required></label><label>Reverse charge<select name="rc"><option>No</option><option>Yes</option></select></label></fieldset>
+<fieldset><legend>Services or goods</legend><div id="items" style="display:contents"></div><button type="button" id="add">Add line</button></fieldset>
+<button class="p">Save invoice</button></form>
+<button id="pr" class="p" hidden>Print or save as PDF</button><div id="out"></div><div id="hist"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),f=$('#f'),esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST=Object.fromEntries('01 Jammu and Kashmir,02 Himachal Pradesh,03 Punjab,04 Chandigarh,05 Uttarakhand,06 Haryana,07 Delhi,08 Rajasthan,09 Uttar Pradesh,10 Bihar,11 Sikkim,12 Arunachal Pradesh,13 Nagaland,14 Manipur,15 Mizoram,16 Tripura,17 Meghalaya,18 Assam,19 West Bengal,20 Jharkhand,21 Odisha,22 Chhattisgarh,23 Madhya Pradesh,24 Gujarat,26 Dadra and Nagar Haveli and Daman and Diu,27 Maharashtra,29 Karnataka,30 Goa,31 Lakshadweep,32 Kerala,33 Tamil Nadu,34 Puducherry,35 Andaman and Nicobar Islands,36 Telangana,37 Andhra Pradesh,38 Ladakh,97 Other Territory'.split(',').map(x=>[x.slice(0,2),x.slice(3)]));
+f.pos.innerHTML=Object.entries(ST).map(([c,n])=>`<option value="${c}">${c} ${n}</option>`).join('');f.pos.value='29';
+const today=new Date().toLocaleDateString('en-CA');f.date.value=today;
+const GSTIN=/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/;
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100,m=n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function words(n){const a=' One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' '),t='  Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety'.split(' ');
+const w=x=>x<20?a[x]:x<100?(t[x/10|0]+' '+a[x%10]).trim():x<1000?(a[x/100|0]+' Hundred '+w(x%100)).trim():x<1e5?(w(x/1000|0)+' Thousand '+w(x%1000)).trim():x<1e7?(w(x/1e5|0)+' Lakh '+w(x%1e5)).trim():(w(x/1e7|0)+' Crore '+w(x%1e7)).trim();return w(n)||'Zero'}
+function addLine(){$('#items').insertAdjacentHTML('beforeend',`<div class="it"><label>Description<input data-k="desc" required></label><label>SAC / HSN<input data-k="sac" required pattern="\\d{4,8}"></label><label>Qty<input data-k="qty" type="number" min="0.01" step="0.01" value="1" required></label><label>Unit<input data-k="unit" value="Nos"></label><label>Rate ₹<input data-k="rate" type="number" min="0" step="0.01" required></label><label>Discount ₹<input data-k="disc" type="number" min="0" step="0.01" value="0"></label><label>GST %<select data-k="gst"><option>18</option><option>5</option><option>40</option><option>0</option></select></label><button type="button" data-rm="1">Remove line</button></div>`)}
+function render(v){const d=v.data,intra=d.sgstin.slice(0,2)===d.pos;let tv=0,tax=[0,0,0];
+const rows=d.items.map((i,n)=>{const val=r2(i.qty*i.rate-i.disc),c=intra?r2(val*i.gst/200):0,ig=intra?0:r2(val*i.gst/100);tv+=val;tax[0]+=c;tax[1]+=c;tax[2]+=ig;
+return `<tr><td>${n+1}</td><td class="l">${esc(i.desc)}</td><td>${esc(i.sac)}</td><td>${i.qty} ${esc(i.unit)}</td><td>${m(+i.rate)}</td><td>${m(+i.disc)}</td><td>${m(val)}</td>${intra?`<td>${i.gst/2}%<br>${m(c)}</td><td>${i.gst/2}%<br>${m(c)}</td>`:`<td>${i.gst}%<br>${m(ig)}</td>`}<td>${m(r2(val+2*c+ig))}</td></tr>`}).join('');
+const t=r2(tax[0]+tax[1]+tax[2]),raw=r2(tv+(d.rc==='Yes'?0:t)),tot=Math.round(raw);
+return ['Original for recipient','Duplicate for supplier'].map(copy=>`<div class="inv"><div style="text-align:right">${copy}</div><h2>Tax invoice${v.cancelled?' (CANCELLED)':''}</h2>
+<div class="two"><div><b>${esc(d.sname)}</b><br>${esc(d.saddr)}<br>GSTIN: ${esc(d.sgstin)}<br>State: ${ST[d.sgstin.slice(0,2)]} (${d.sgstin.slice(0,2)})</div><div>Invoice no: <b>${esc(v.number)}</b><br>Date: ${v.invoice_date.split('-').reverse().join('-')}<br>Place of supply: ${ST[d.pos]} (${d.pos})<br>Reverse charge: ${d.rc}</div></div>
+<p><b>Bill to:</b> ${esc(d.bname)}<br>${esc(d.baddr)}<br>GSTIN: ${esc(d.bgstin||'Unregistered')}</p>
+<table><tr><th>#</th><th>Description</th><th>SAC/HSN</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Taxable</th>${intra?'<th>CGST</th><th>SGST</th>':'<th>IGST</th>'}<th>Total</th></tr>${rows}</table>
+<p style="text-align:right">Taxable value ₹${m(r2(tv))}<br>${intra?`CGST ₹${m(r2(tax[0]))}<br>SGST ₹${m(r2(tax[1]))}`:`IGST ₹${m(r2(tax[2]))}`}<br>${d.rc==='Yes'?'Tax is payable by the recipient under reverse charge<br>':''}Round off ₹${m(r2(tot-raw))}<br><b>Total payable ₹${m(tot)}</b></p>
+<p>Amount in words: Rupees ${words(tot)} only</p>${d.bank?`<p>Bank details: ${esc(d.bank)}</p>`:''}<p style="text-align:right">For ${esc(d.sname)}<br><br><br>Authorised signatory</p></div>`).join('')}
+if(!window.CONFIG?.url||!window.supabase){$('#msg').textContent='The database settings did not load. Open this page from your website, with config.js in the same folder as invoice.html.';throw new Error('Setup files not loaded')}
+const db=supabase.createClient(CONFIG.url,CONFIG.key);let list=[],recs=[];
+function show(v){$('#out').innerHTML=render(v);$('#pr').hidden=false}
+async function load(){const{data,error}=await db.from('invoices').select('*').order('created_at',{ascending:false}).limit(1000);
+if(error){$('#msg').textContent='Could not load invoices: '+error.message;return false}
+list=data;const d=new Date(f.date.value),y=(d.getFullYear()-(d.getMonth()<3))%100,pre=`RI/${y}-${y+1}/`;
+f.number.value=pre+String(Math.max(0,...list.filter(x=>x.number.startsWith(pre)).map(x=>+x.number.slice(pre.length)||0))+1).padStart(3,'0');
+$('#hist').innerHTML='<h3>Saved invoices</h3>'+(list.map(x=>`<p>${esc(x.number)}, ${esc(x.data.bname)}${x.cancelled?' (cancelled)':''} <button data-view="${x.id}">View</button> ${x.cancelled?'':`<button data-cancel="${x.id}">Cancel invoice</button>`}</p>`).join('')||'<p>No invoices yet.</p>');return true}
+f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)),{number,date}=d;delete d.number;delete d.date;
+d.sgstin=d.sgstin.toUpperCase().trim();d.bgstin=d.bgstin.toUpperCase().trim();
+if(!GSTIN.test(d.sgstin)||!ST[d.sgstin.slice(0,2)]||(d.bgstin&&!GSTIN.test(d.bgstin)))return alert('Check the GSTIN. It has 15 characters, starting with the state code.');
+d.items=[...document.querySelectorAll('.it')].map(el=>Object.fromEntries([...el.querySelectorAll('[data-k]')].map(i=>[i.dataset.k,['qty','rate','disc','gst'].includes(i.dataset.k)?+i.value:i.value])));
+if(!d.items.length||d.items.some(i=>i.disc>i.qty*i.rate))return alert('Add a line, and keep each discount below the line amount.');
+const btn=f.querySelector('.p');btn.disabled=true;
+const{data,error}=await db.from('invoices').insert({number,invoice_date:date,data:d}).select().single();btn.disabled=false;
+if(error)return alert(error.code==='23505'?'That invoice number is already used.':error.message);
+try{localStorage.setItem('rt_seller',JSON.stringify([d.sgstin,d.bank]))}catch(e){}
+show(data);f.bname.value=f.baddr.value=f.bgstin.value='';$('#cust').value='';$('#items').innerHTML='';addLine();load()};
+f.date.onchange=load;$('#add').onclick=addLine;$('#pr').onclick=()=>print();
+$('#cust').onchange=e=>{const r=recs[e.target.value];if(!r)return;f.bname.value=r.company||r.name;f.baddr.value=r.address||'';f.bgstin.value=r.gstin||'';if(ST[(r.gstin||'').slice(0,2)])f.pos.value=r.gstin.slice(0,2)};
+document.onclick=async e=>{const{view,cancel,rm}=e.target.dataset;if(rm)e.target.closest('.it').remove();if(view){show(list.find(x=>x.id===view));$('#out').scrollIntoView()}
+if(cancel&&confirm('Cancel this invoice? Its number stays used.')){const{error}=await db.from('invoices').update({cancelled:true}).eq('id',cancel);if(error)return alert(error.message);$('#out').innerHTML='';$('#pr').hidden=true;load()}};
+(async()=>{const{data:{session}}=await db.auth.getSession();if(!session){$('#msg').innerHTML='Please <a href="index.html">sign in to the CRM</a> first.';return}
+try{const s=JSON.parse(localStorage.getItem('rt_seller'));if(s){f.sgstin.value=s[0];f.bank.value=s[1]}}catch(e){}
+addLine();if(!await load())return;
+const{data}=await db.from('records').select('*').order('name');recs=data||[];recs.forEach((r,i)=>$('#cust').add(new Option(r.company?`${r.name}, ${r.company}`:r.name,i)));
+$('#msg').hidden=true;f.hidden=false})();
+</script></body></html>
